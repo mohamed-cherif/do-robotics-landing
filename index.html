@@ -1,0 +1,1818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DO Robotics — Program Robots with Your Phone</title>
+  <meta name="description" content="Turn your smartphone into a robot command center. Visual block programming, AI computer vision, and voice control — no experience required." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cyan: #00d4ff;
+      --purple: #7c3aed;
+      --pink: #ec4899;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --bg: #06060e;
+      --bg2: #0d0d1a;
+      --surface: rgba(255,255,255,0.04);
+      --surface-hover: rgba(255,255,255,0.08);
+      --border: rgba(255,255,255,0.08);
+      --text: #f0f0ff;
+      --muted: #7a7a9a;
+      --font: 'Inter', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* ─── CANVAS BG ─── */
+    #hero-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 0 2rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(6,6,14,0.8);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      transition: all .3s;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      font-weight: 800;
+      font-size: 1.2rem;
+      text-decoration: none;
+      color: var(--text);
+      letter-spacing: -.02em;
+    }
+
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .9rem;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .9rem;
+      font-weight: 500;
+      transition: color .2s;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-cta {
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      color: #fff !important;
+      padding: .5rem 1.2rem;
+      border-radius: 8px;
+      font-weight: 600 !important;
+      font-size: .875rem !important;
+      transition: opacity .2s !important;
+    }
+
+    .nav-cta:hover { opacity: .85; color: #fff !important; }
+
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+    }
+
+    /* ─── HERO ─── */
+    #hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8rem 1.5rem 4rem;
+      overflow: hidden;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      background: rgba(0, 212, 255, 0.1);
+      border: 1px solid rgba(0, 212, 255, 0.25);
+      color: var(--cyan);
+      font-size: .8rem;
+      font-weight: 600;
+      padding: .35rem 1rem;
+      border-radius: 100px;
+      margin-bottom: 2rem;
+      position: relative;
+      z-index: 1;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    .badge-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .4; transform: scale(.7); }
+    }
+
+    h1 {
+      font-size: clamp(2.8rem, 8vw, 6rem);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -.04em;
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, var(--cyan) 0%, var(--purple) 50%, var(--pink) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      margin-top: 1.5rem;
+      font-size: clamp(1rem, 2.5vw, 1.25rem);
+      color: var(--muted);
+      max-width: 580px;
+      line-height: 1.7;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-form {
+      margin-top: 2.5rem;
+      display: flex;
+      gap: .75rem;
+      position: relative;
+      z-index: 1;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .hero-form input {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: .95rem;
+      padding: .85rem 1.25rem;
+      border-radius: 10px;
+      width: 280px;
+      outline: none;
+      transition: border-color .2s, background .2s;
+    }
+
+    .hero-form input::placeholder { color: var(--muted); }
+
+    .hero-form input:focus {
+      border-color: var(--cyan);
+      background: rgba(0, 212, 255, 0.05);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      color: #fff;
+      border: none;
+      font-family: var(--font);
+      font-size: .95rem;
+      font-weight: 700;
+      padding: .85rem 1.75rem;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform .2s, opacity .2s, box-shadow .2s;
+      box-shadow: 0 0 30px rgba(0,212,255,.25);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background .2s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 50px rgba(0,212,255,.4);
+    }
+
+    .btn-primary:hover::after { background: rgba(255,255,255,0.08); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .hero-social {
+      margin-top: 1.25rem;
+      font-size: .8rem;
+      color: var(--muted);
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-stats {
+      margin-top: 4rem;
+      display: flex;
+      gap: 3rem;
+      position: relative;
+      z-index: 1;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: -.03em;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-label {
+      font-size: .8rem;
+      color: var(--muted);
+      margin-top: .2rem;
+      font-weight: 500;
+    }
+
+    /* Glow orbs */
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb-1 {
+      width: 500px; height: 500px;
+      background: rgba(124, 58, 237, .18);
+      top: -100px; left: -100px;
+    }
+
+    .orb-2 {
+      width: 400px; height: 400px;
+      background: rgba(0, 212, 255, .12);
+      top: 50px; right: -50px;
+    }
+
+    .orb-3 {
+      width: 300px; height: 300px;
+      background: rgba(236, 72, 153, .1);
+      bottom: 0; left: 40%;
+    }
+
+    /* ─── SECTION SHARED ─── */
+    section { padding: 6rem 1.5rem; }
+
+    .section-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      line-height: 1.15;
+      max-width: 640px;
+    }
+
+    .section-sub {
+      margin-top: .75rem;
+      color: var(--muted);
+      max-width: 540px;
+      font-size: 1rem;
+      line-height: 1.7;
+    }
+
+    /* ─── PROBLEM / WHY ─── */
+    #why {
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .why-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: center;
+      margin-top: 3.5rem;
+    }
+
+    @media (max-width: 768px) {
+      .why-grid { grid-template-columns: 1fr; gap: 2rem; }
+    }
+
+    .why-points { display: flex; flex-direction: column; gap: 1.5rem; }
+
+    .why-point {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+    }
+
+    .why-point-icon {
+      flex-shrink: 0;
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .why-point-text h4 {
+      font-weight: 700;
+      font-size: .95rem;
+      margin-bottom: .25rem;
+      letter-spacing: -.01em;
+    }
+
+    .why-point-text p {
+      font-size: .875rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* Phone mockup */
+    .phone-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .phone-mockup {
+      width: 240px;
+      height: 480px;
+      background: #111120;
+      border-radius: 36px;
+      border: 2px solid rgba(255,255,255,0.15);
+      box-shadow:
+        0 0 0 1px rgba(0,0,0,.5),
+        0 40px 80px rgba(0,0,0,.6),
+        0 0 60px rgba(0,212,255,.08);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-screen {
+      flex: 1;
+      background: #0d0d1f;
+      display: flex;
+      flex-direction: column;
+      padding: 1rem;
+      gap: .5rem;
+      margin: 8px;
+      border-radius: 28px;
+      overflow: hidden;
+    }
+
+    .phone-notch {
+      width: 80px; height: 12px;
+      background: #000;
+      border-radius: 0 0 10px 10px;
+      margin: 0 auto;
+      margin-top: 4px;
+      margin-bottom: -4px;
+    }
+
+    .block-row {
+      display: flex;
+      gap: .4rem;
+      animation: slideRight 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes slideRight {
+      from { transform: translateX(0); }
+      to { transform: translateX(-8px); }
+    }
+
+    .mini-block {
+      padding: .3rem .6rem;
+      border-radius: 6px;
+      font-size: .6rem;
+      font-weight: 700;
+      white-space: nowrap;
+      color: rgba(255,255,255,.9);
+    }
+
+    .block-wait   { background: #10b981; }
+    .block-move   { background: #f59e0b; }
+    .block-if     { background: #10b981; }
+    .block-see    { background: #8b5cf6; }
+    .block-voice  { background: #ec4899; }
+    .block-speed  { background: #f59e0b; }
+    .block-turn   { background: #f59e0b; }
+    .block-spin   { background: #f59e0b; }
+    .block-stop   { background: #ef4444; }
+
+    .phone-status-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: .5rem;
+      color: rgba(255,255,255,.4);
+      padding: 0 .25rem;
+    }
+
+    .phone-screen-title {
+      font-size: .65rem;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      margin-bottom: .25rem;
+    }
+
+    .phone-cam-preview {
+      flex: 1;
+      background: linear-gradient(135deg, #0a0a1a, #1a0a2e);
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: .5rem;
+    }
+
+    .cam-person {
+      width: 50px; height: 80px;
+      border: 2px solid var(--cyan);
+      border-radius: 4px;
+      position: relative;
+      animation: camPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes camPulse {
+      0%, 100% { border-color: var(--cyan); box-shadow: 0 0 10px rgba(0,212,255,.5); }
+      50% { border-color: var(--green); box-shadow: 0 0 10px rgba(16,185,129,.5); }
+    }
+
+    .cam-label {
+      position: absolute;
+      bottom: -1px; left: -1px;
+      background: var(--cyan);
+      color: #000;
+      font-size: .4rem;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 0 4px 0 0;
+    }
+
+    .cam-crosshair {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cam-corner {
+      position: absolute;
+      width: 10px; height: 10px;
+      border-color: rgba(255,255,255,.2);
+      border-style: solid;
+    }
+
+    .cam-corner.tl { top: 6px; left: 6px; border-width: 1px 0 0 1px; }
+    .cam-corner.tr { top: 6px; right: 6px; border-width: 1px 1px 0 0; }
+    .cam-corner.bl { bottom: 6px; left: 6px; border-width: 0 0 1px 1px; }
+    .cam-corner.br { bottom: 6px; right: 6px; border-width: 0 1px 1px 0; }
+
+    /* ─── FEATURES ─── */
+    #features {
+      position: relative;
+    }
+
+    .features-header {
+      margin-bottom: 3.5rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      transition: background .2s, border-color .2s, transform .2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0,212,255,.04), transparent);
+      opacity: 0;
+      transition: opacity .3s;
+    }
+
+    .feature-card:hover {
+      background: var(--surface-hover);
+      border-color: rgba(255,255,255,.14);
+      transform: translateY(-4px);
+    }
+
+    .feature-card:hover::before { opacity: 1; }
+
+    .feature-icon {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .feature-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: .5rem;
+      letter-spacing: -.01em;
+    }
+
+    .feature-card p {
+      font-size: .875rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .feature-tag {
+      display: inline-block;
+      margin-top: 1rem;
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: .25rem .6rem;
+      border-radius: 6px;
+    }
+
+    /* ─── HOW IT WORKS ─── */
+    #how {
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .steps-wrap {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+      margin-top: 3.5rem;
+      position: relative;
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      text-align: center;
+      position: relative;
+      transition: border-color .3s;
+    }
+
+    .step-card:hover { border-color: rgba(0,212,255,.3); }
+
+    .step-num {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1.25rem;
+      box-shadow: 0 0 20px rgba(0,212,255,.3);
+    }
+
+    .step-card h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: .6rem;
+      letter-spacing: -.01em;
+    }
+
+    .step-card p {
+      font-size: .875rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .step-emoji {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    /* ─── USE CASES ─── */
+    #usecases { }
+
+    .cases-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+      margin-top: 3rem;
+    }
+
+    .case-card {
+      border-radius: 16px;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .case-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 60px rgba(0,0,0,.3);
+    }
+
+    .case-card-glow {
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      filter: blur(50px);
+      opacity: .4;
+    }
+
+    .case-difficulty {
+      display: inline-block;
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      padding: .2rem .6rem;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+    }
+
+    .case-card h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: .5rem;
+      letter-spacing: -.01em;
+    }
+
+    .case-card p {
+      font-size: .875rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .case-tags {
+      display: flex;
+      gap: .4rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    .case-tag {
+      font-size: .7rem;
+      font-weight: 600;
+      padding: .2rem .5rem;
+      border-radius: 6px;
+      background: rgba(255,255,255,.06);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    /* ─── TECH / ROBOTS ─── */
+    #tech {
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tech-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: center;
+      margin-top: 3.5rem;
+    }
+
+    @media (max-width: 768px) {
+      .tech-grid { grid-template-columns: 1fr; gap: 2rem; }
+    }
+
+    .tech-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .tech-item {
+      display: flex;
+      gap: .75rem;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      transition: border-color .2s, background .2s;
+    }
+
+    .tech-item:hover {
+      border-color: rgba(0,212,255,.2);
+      background: var(--surface-hover);
+    }
+
+    .tech-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .tech-item-text h4 {
+      font-size: .9rem;
+      font-weight: 700;
+    }
+
+    .tech-item-text p {
+      font-size: .8rem;
+      color: var(--muted);
+      margin-top: .15rem;
+    }
+
+    .circuit-art {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      max-width: 360px;
+      margin: auto;
+    }
+
+    .circuit-svg {
+      width: 100%;
+      height: 100%;
+      opacity: .7;
+    }
+
+    /* ─── WAITLIST ─── */
+    #waitlist {
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #waitlist .orb {
+      opacity: .6;
+    }
+
+    .waitlist-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 3.5rem 2rem;
+      position: relative;
+      z-index: 1;
+      max-width: 600px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .waitlist-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0,212,255,.03), rgba(124,58,237,.03));
+      pointer-events: none;
+    }
+
+    .waitlist-card h2 {
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      margin-bottom: .75rem;
+    }
+
+    .waitlist-card p {
+      color: var(--muted);
+      margin-bottom: 2rem;
+      font-size: .95rem;
+    }
+
+    .waitlist-form {
+      display: flex;
+      flex-direction: column;
+      gap: .75rem;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    .waitlist-form input {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: .95rem;
+      padding: .9rem 1.25rem;
+      border-radius: 10px;
+      width: 100%;
+      outline: none;
+      transition: border-color .2s, background .2s;
+    }
+
+    .waitlist-form input::placeholder { color: var(--muted); }
+
+    .waitlist-form input:focus {
+      border-color: var(--cyan);
+      background: rgba(0, 212, 255, 0.04);
+    }
+
+    .waitlist-form .btn-primary {
+      width: 100%;
+      font-size: 1rem;
+      padding: .9rem;
+    }
+
+    .waitlist-perks {
+      display: flex;
+      gap: 1.5rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 1.75rem;
+    }
+
+    .perk {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      font-size: .8rem;
+      color: var(--muted);
+    }
+
+    .perk-icon { font-size: .85rem; }
+
+    /* Success state */
+    .waitlist-success {
+      display: none;
+      text-align: center;
+      padding: 1rem 0;
+    }
+
+    .waitlist-success.show { display: block; }
+
+    .success-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    .success-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-bottom: .5rem;
+    }
+
+    .success-sub { color: var(--muted); font-size: .9rem; }
+
+    /* ─── FOOTER ─── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2.5rem 1.5rem;
+    }
+
+    .footer-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+    }
+
+    .footer-copy {
+      font-size: .8rem;
+      color: var(--muted);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 1.5rem;
+    }
+
+    .footer-links a {
+      font-size: .8rem;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color .2s;
+    }
+
+    .footer-links a:hover { color: var(--text); }
+
+    /* ─── SCROLL ANIMATIONS ─── */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+
+    .fade-up.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .fade-up-delay-1 { transition-delay: .1s; }
+    .fade-up-delay-2 { transition-delay: .2s; }
+    .fade-up-delay-3 { transition-delay: .3s; }
+    .fade-up-delay-4 { transition-delay: .4s; }
+
+    /* ─── SCROLL INDICATOR ─── */
+    .scroll-indicator {
+      position: absolute;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .4rem;
+      z-index: 1;
+      opacity: .4;
+      animation: bounce 2s ease-in-out infinite;
+    }
+
+    .scroll-indicator span {
+      font-size: .7rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .scroll-arrow {
+      width: 20px; height: 20px;
+      border-right: 2px solid var(--muted);
+      border-bottom: 2px solid var(--muted);
+      transform: rotate(45deg);
+      margin-top: -6px;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(6px); }
+    }
+
+    /* Highlight marquee */
+    .marquee-wrap {
+      overflow: hidden;
+      padding: 1.5rem 0;
+      background: linear-gradient(135deg, rgba(0,212,255,.04), rgba(124,58,237,.04));
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .marquee-track {
+      display: flex;
+      gap: 3rem;
+      animation: marquee 20s linear infinite;
+      width: max-content;
+    }
+
+    .marquee-item {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      font-size: .875rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .marquee-item span { font-size: 1rem; }
+
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* count-up numbers */
+    .count-num { display: inline; }
+
+    /* Responsive tweaks */
+    @media (max-width: 480px) {
+      .hero-form { flex-direction: column; width: 100%; }
+      .hero-form input { width: 100%; }
+      .hero-stats { gap: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="logo-icon">🤖</div>
+    DO Robotics
+  </a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#usecases">Use Cases</a></li>
+    <li><a href="#waitlist" class="nav-cta">Join Waitlist</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div class="hero-badge">
+    <div class="badge-dot"></div>
+    Now accepting early access signups
+  </div>
+
+  <h1>
+    Program Robots<br/>
+    <span class="gradient-text">with Your Phone.</span>
+  </h1>
+
+  <p class="hero-sub">
+    Point. Speak. Stack. Turn your smartphone into a robot command center powered by AI computer vision, voice recognition, and visual block programming — no experience required.
+  </p>
+
+  <form class="hero-form" id="hero-waitlist-form">
+    <input type="email" name="email" placeholder="Enter your email address" required autocomplete="email" />
+    <button type="submit" class="btn-primary">Get Early Access →</button>
+  </form>
+
+  <p class="hero-social">Free to join &nbsp;·&nbsp; Be the first to build</p>
+
+  <div class="hero-stats">
+    <div class="stat fade-up fade-up-delay-1">
+      <div class="stat-num">0</div>
+      <div class="stat-label">Lines of Code Needed</div>
+    </div>
+    <div class="stat fade-up fade-up-delay-2">
+      <div class="stat-num">3</div>
+      <div class="stat-label">Minutes to First Bot</div>
+    </div>
+    <div class="stat fade-up fade-up-delay-3">
+      <div class="stat-num">AI</div>
+      <div class="stat-label">Vision Built-In</div>
+    </div>
+    <div class="stat fade-up fade-up-delay-4">
+      <div class="stat-num">∞</div>
+      <div class="stat-label">Possible Behaviors</div>
+    </div>
+  </div>
+
+  <div class="scroll-indicator">
+    <span>Scroll</span>
+    <div class="scroll-arrow"></div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-track">
+    <div class="marquee-item"><span>🤖</span> ESP32 Compatible</div>
+    <div class="marquee-item"><span>👁️</span> AI Object Detection</div>
+    <div class="marquee-item"><span>🎙️</span> Voice Commands</div>
+    <div class="marquee-item"><span>📱</span> iOS & Android</div>
+    <div class="marquee-item"><span>🔵</span> Bluetooth BLE</div>
+    <div class="marquee-item"><span>🔌</span> USB Serial</div>
+    <div class="marquee-item"><span>🧩</span> Visual Block Editor</div>
+    <div class="marquee-item"><span>⚡</span> Real-Time Control</div>
+    <div class="marquee-item"><span>🏆</span> No Coding Required</div>
+    <div class="marquee-item"><span>🔓</span> Open Source Hardware</div>
+    <!-- duplicate for seamless loop -->
+    <div class="marquee-item"><span>🤖</span> ESP32 Compatible</div>
+    <div class="marquee-item"><span>👁️</span> AI Object Detection</div>
+    <div class="marquee-item"><span>🎙️</span> Voice Commands</div>
+    <div class="marquee-item"><span>📱</span> iOS & Android</div>
+    <div class="marquee-item"><span>🔵</span> Bluetooth BLE</div>
+    <div class="marquee-item"><span>🔌</span> USB Serial</div>
+    <div class="marquee-item"><span>🧩</span> Visual Block Editor</div>
+    <div class="marquee-item"><span>⚡</span> Real-Time Control</div>
+    <div class="marquee-item"><span>🏆</span> No Coding Required</div>
+    <div class="marquee-item"><span>🔓</span> Open Source Hardware</div>
+  </div>
+</div>
+
+<!-- WHY -->
+<section id="why">
+  <div class="section-inner">
+    <span class="section-tag fade-up">The Problem</span>
+    <h2 class="section-title fade-up">Robotics is incredible.<br/>Getting started is brutal.</h2>
+    <p class="section-sub fade-up">You need to learn C++, electronics, physics, and CAD just to make a wheel spin. We think that's backwards.</p>
+
+    <div class="why-grid">
+      <div class="why-points">
+        <div class="why-point fade-up">
+          <div class="why-point-icon" style="background:rgba(239,68,68,.15);">❌</div>
+          <div class="why-point-text">
+            <h4>Weeks of setup, just to blink an LED</h4>
+            <p>Traditional robotics requires installing IDEs, flashing firmware, wiring circuits, and debugging all before your robot does anything.</p>
+          </div>
+        </div>
+        <div class="why-point fade-up fade-up-delay-1">
+          <div class="why-point-icon" style="background:rgba(239,68,68,.15);">❌</div>
+          <div class="why-point-text">
+            <h4>Programming languages that take years to master</h4>
+            <p>C++, Python, ROS — the barrier to entry is sky high for hobbyists, students, and makers who just want to build cool things.</p>
+          </div>
+        </div>
+        <div class="why-point fade-up fade-up-delay-2">
+          <div class="why-point-icon" style="background:rgba(239,68,68,.15);">❌</div>
+          <div class="why-point-text">
+            <h4>AI features locked behind research labs</h4>
+            <p>Object tracking, person following, gesture control — amazing capabilities that require PhDs to integrate. Until now.</p>
+          </div>
+        </div>
+
+        <div class="why-point fade-up fade-up-delay-3">
+          <div class="why-point-icon" style="background:rgba(16,185,129,.15);">✅</div>
+          <div class="why-point-text">
+            <h4>DO Robotics changes all of that</h4>
+            <p>Visual programming + AI vision + voice control on the phone you already carry. Go from idea to running robot in minutes.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone-wrap fade-up">
+        <div class="phone-mockup">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <div class="phone-status-bar">
+              <span>9:41</span><span>●●● 100%</span>
+            </div>
+            <div class="phone-screen-title">Block Editor</div>
+
+            <div class="block-row" style="animation-delay:0s">
+              <div class="mini-block block-if">IF</div>
+              <div class="mini-block block-see">sees person</div>
+            </div>
+            <div class="block-row" style="animation-delay:.3s; padding-left:1rem">
+              <div class="mini-block block-move">move forward</div>
+            </div>
+            <div class="block-row" style="animation-delay:.6s; padding-left:1rem">
+              <div class="mini-block block-speed">speed 80%</div>
+            </div>
+            <div class="block-row" style="animation-delay:.9s">
+              <div class="mini-block block-stop">stop</div>
+            </div>
+            <div class="block-row" style="animation-delay:1.2s">
+              <div class="mini-block block-voice">on "follow me"</div>
+            </div>
+            <div class="block-row" style="animation-delay:1.5s; padding-left:1rem">
+              <div class="mini-block block-turn">turn right 90°</div>
+            </div>
+
+            <div class="phone-cam-preview">
+              <div class="cam-corner tl"></div>
+              <div class="cam-corner tr"></div>
+              <div class="cam-corner bl"></div>
+              <div class="cam-corner br"></div>
+              <div class="cam-person">
+                <div class="cam-label">PERSON 94%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-inner">
+    <div class="features-header">
+      <span class="section-tag fade-up">Features</span>
+      <h2 class="section-title fade-up">Everything your robot<br/>needs to come alive.</h2>
+      <p class="section-sub fade-up">From beginner block programs to advanced AI behaviors — all on the device in your pocket.</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card fade-up">
+        <div class="feature-icon" style="background:rgba(0,212,255,.12);">🧩</div>
+        <h3>Visual Block Programming</h3>
+        <p>Drag, drop, and stack colorful puzzle blocks to build complex robot behaviors. Loops, conditionals, variables — all without writing a single line of code.</p>
+        <span class="feature-tag" style="background:rgba(0,212,255,.12);color:var(--cyan);">No Code</span>
+      </div>
+
+      <div class="feature-card fade-up fade-up-delay-1">
+        <div class="feature-icon" style="background:rgba(124,58,237,.15);">👁️</div>
+        <h3>AI Computer Vision</h3>
+        <p>Your phone's camera becomes the robot's eyes. Detect people, objects, and obstacles in real time with TFLite models running entirely on-device.</p>
+        <span class="feature-tag" style="background:rgba(124,58,237,.12);color:#a78bfa;">On-Device AI</span>
+      </div>
+
+      <div class="feature-card fade-up fade-up-delay-2">
+        <div class="feature-icon" style="background:rgba(236,72,153,.12);">🎙️</div>
+        <h3>Voice Control</h3>
+        <p>Just say the word. Define custom voice commands that trigger robot behaviors. "Follow me", "stop", "spin" — your robot listens and obeys.</p>
+        <span class="feature-tag" style="background:rgba(236,72,153,.1);color:#f9a8d4;">Hands-Free</span>
+      </div>
+
+      <div class="feature-card fade-up fade-up-delay-3">
+        <div class="feature-icon" style="background:rgba(16,185,129,.12);">🔵</div>
+        <h3>Wireless & Wired Connect</h3>
+        <p>Pair via Bluetooth BLE for wireless freedom, or use USB Serial for rock-solid wired control. Works with any ESP32-based robot chassis.</p>
+        <span class="feature-tag" style="background:rgba(16,185,129,.1);color:#6ee7b7;">ESP32 Ready</span>
+      </div>
+
+      <div class="feature-card fade-up">
+        <div class="feature-icon" style="background:rgba(245,158,11,.12);">📡</div>
+        <h3>Real-Time Sensor Feedback</h3>
+        <p>Read ultrasonic, infrared, and touch sensors from your blocks at up to 50Hz. Build reactive, smart robots that respond to the physical world.</p>
+        <span class="feature-tag" style="background:rgba(245,158,11,.1);color:#fcd34d;">50Hz Polling</span>
+      </div>
+
+      <div class="feature-card fade-up fade-up-delay-1">
+        <div class="feature-icon" style="background:rgba(239,68,68,.12);">🎓</div>
+        <h3>Guided Tutorials</h3>
+        <p>Step-by-step interactive tutorials take you from zero to advanced builds. Beat Dancer, AI Guard, Person-Following Robot — start building in minutes.</p>
+        <span class="feature-tag" style="background:rgba(239,68,68,.1);color:#fca5a5;">Learn by Doing</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="section-inner">
+    <span class="section-tag fade-up">How It Works</span>
+    <h2 class="section-title fade-up">Three steps.<br/>Infinite possibilities.</h2>
+    <p class="section-sub fade-up">From unboxing to autonomous robot in the time it takes to make coffee.</p>
+
+    <div class="steps-wrap">
+      <div class="step-card fade-up">
+        <div class="step-num">1</div>
+        <span class="step-emoji">🔌</span>
+        <h3>Connect Your Robot</h3>
+        <p>Plug in your ESP32 robot or pair via Bluetooth. DO Robotics auto-detects and connects in seconds — no drivers, no setup screens.</p>
+      </div>
+      <div class="step-card fade-up fade-up-delay-1">
+        <div class="step-num">2</div>
+        <span class="step-emoji">🧩</span>
+        <h3>Build Your Program</h3>
+        <p>Stack visual blocks to define your robot's behavior. Add AI vision triggers, voice commands, sensor conditions, and motor actions — all from your phone.</p>
+      </div>
+      <div class="step-card fade-up fade-up-delay-2">
+        <div class="step-num">3</div>
+        <span class="step-emoji">🚀</span>
+        <h3>Hit Play &amp; Watch It Go</h3>
+        <p>Press Run and see your program execute in real time. Tweak blocks on the fly, adjust parameters instantly, and iterate until it's perfect.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- USE CASES -->
+<section id="usecases">
+  <div class="section-inner">
+    <span class="section-tag fade-up">What You Can Build</span>
+    <h2 class="section-title fade-up">Real projects.<br/>Real robots.</h2>
+    <p class="section-sub fade-up">From quick weekend experiments to impressive demos — the block library covers it all.</p>
+
+    <div class="cases-grid">
+      <div class="case-card fade-up">
+        <div class="case-card-glow" style="background:var(--cyan);"></div>
+        <span class="case-difficulty" style="background:rgba(16,185,129,.12);color:#6ee7b7;">Beginner</span>
+        <h3>👏 Clap-On Light Controller</h3>
+        <p>Use the sound sensor to toggle an LED with a clap. A classic "hello world" for physical computing — takes about 3 minutes.</p>
+        <div class="case-tags">
+          <span class="case-tag">Sound Sensor</span>
+          <span class="case-tag">LED Control</span>
+          <span class="case-tag">Logic Blocks</span>
+        </div>
+      </div>
+
+      <div class="case-card fade-up fade-up-delay-1">
+        <div class="case-card-glow" style="background:var(--purple);"></div>
+        <span class="case-difficulty" style="background:rgba(245,158,11,.12);color:#fcd34d;">Intermediate</span>
+        <h3>🏃 Person-Following Robot</h3>
+        <p>The AI camera locks onto a person and your robot follows them around the room. Autonomous tracking with pure block programming.</p>
+        <div class="case-tags">
+          <span class="case-tag">AI Vision</span>
+          <span class="case-tag">Motor Control</span>
+          <span class="case-tag">Tracking</span>
+        </div>
+      </div>
+
+      <div class="case-card fade-up fade-up-delay-2">
+        <div class="case-card-glow" style="background:var(--pink);"></div>
+        <span class="case-difficulty" style="background:rgba(239,68,68,.12);color:#fca5a5;">Advanced</span>
+        <h3>🗣️ Full Voice Robot</h3>
+        <p>Map spoken commands to robot actions. "Spin left", "charge forward", "stop" — build a complete voice-operated robot assistant.</p>
+        <div class="case-tags">
+          <span class="case-tag">Voice Recognition</span>
+          <span class="case-tag">Multi-Command</span>
+          <span class="case-tag">Real-Time</span>
+        </div>
+      </div>
+
+      <div class="case-card fade-up">
+        <div class="case-card-glow" style="background:var(--green);"></div>
+        <span class="case-difficulty" style="background:rgba(16,185,129,.12);color:#6ee7b7;">Beginner</span>
+        <h3>🎵 Beat Dancer</h3>
+        <p>Robot dances to the beat of music by reading sound levels and triggering movement sequences. Perfect crowd-pleaser project.</p>
+        <div class="case-tags">
+          <span class="case-tag">Sound Level</span>
+          <span class="case-tag">Sequences</span>
+          <span class="case-tag">Timing</span>
+        </div>
+      </div>
+
+      <div class="case-card fade-up fade-up-delay-1">
+        <div class="case-card-glow" style="background:var(--amber);"></div>
+        <span class="case-difficulty" style="background:rgba(239,68,68,.12);color:#fca5a5;">Advanced</span>
+        <h3>🛡️ AI Security Guard</h3>
+        <p>The robot patrols an area and triggers an alarm when the camera detects a person. Combines vision, logic, and sensors in one program.</p>
+        <div class="case-tags">
+          <span class="case-tag">AI Detection</span>
+          <span class="case-tag">Patrol Loop</span>
+          <span class="case-tag">Alerts</span>
+        </div>
+      </div>
+
+      <div class="case-card fade-up fade-up-delay-2" style="border-style:dashed;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:180px;">
+        <div style="font-size:2rem;margin-bottom:.75rem;">💡</div>
+        <h3 style="color:var(--muted);">Your Idea Here</h3>
+        <p>The block library is built to handle whatever you dream up. What will you build?</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH -->
+<section id="tech">
+  <div class="section-inner">
+    <span class="section-tag fade-up">Under the Hood</span>
+    <h2 class="section-title fade-up">Serious tech.<br/>Zero complexity.</h2>
+    <p class="section-sub fade-up">Powerful engineering hidden behind a beautiful, approachable interface.</p>
+
+    <div class="tech-grid">
+      <div class="tech-list">
+        <div class="tech-item fade-up">
+          <div class="tech-dot" style="background:var(--cyan);box-shadow:0 0 8px var(--cyan);"></div>
+          <div class="tech-item-text">
+            <h4>TFLite AI on-device inference</h4>
+            <p>Object detection runs entirely on your phone — no cloud, no latency, no privacy concerns.</p>
+          </div>
+        </div>
+        <div class="tech-item fade-up fade-up-delay-1">
+          <div class="tech-dot" style="background:var(--purple);box-shadow:0 0 8px var(--purple);"></div>
+          <div class="tech-item-text">
+            <h4>BLE 5-byte command protocol</h4>
+            <p>Ultra-lightweight packet format means sub-10ms command latency to your ESP32.</p>
+          </div>
+        </div>
+        <div class="tech-item fade-up fade-up-delay-2">
+          <div class="tech-dot" style="background:var(--pink);box-shadow:0 0 8px var(--pink);"></div>
+          <div class="tech-item-text">
+            <h4>Sensor polling at 50Hz</h4>
+            <p>Smooth, responsive sensor reads keep your robot reacting to the world in real time.</p>
+          </div>
+        </div>
+        <div class="tech-item fade-up fade-up-delay-3">
+          <div class="tech-dot" style="background:var(--green);box-shadow:0 0 8px var(--green);"></div>
+          <div class="tech-item-text">
+            <h4>Block tree execution engine</h4>
+            <p>A custom interpreter runs your block programs with full support for loops, conditions, and parallelism.</p>
+          </div>
+        </div>
+        <div class="tech-item fade-up">
+          <div class="tech-dot" style="background:var(--amber);box-shadow:0 0 8px var(--amber);"></div>
+          <div class="tech-item-text">
+            <h4>Flutter cross-platform app</h4>
+            <p>One codebase, two platforms. Native performance on both iOS and Android.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="circuit-art fade-up">
+        <svg class="circuit-svg" viewBox="0 0 360 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Circuit board background -->
+          <rect width="360" height="360" rx="24" fill="#0d0d1f"/>
+
+          <!-- Grid lines -->
+          <g stroke="rgba(255,255,255,0.04)" stroke-width="1">
+            <line x1="60" y1="0" x2="60" y2="360"/>
+            <line x1="120" y1="0" x2="120" y2="360"/>
+            <line x1="180" y1="0" x2="180" y2="360"/>
+            <line x1="240" y1="0" x2="240" y2="360"/>
+            <line x1="300" y1="0" x2="300" y2="360"/>
+            <line x1="0" y1="60" x2="360" y2="60"/>
+            <line x1="0" y1="120" x2="360" y2="120"/>
+            <line x1="0" y1="180" x2="360" y2="180"/>
+            <line x1="0" y1="240" x2="360" y2="240"/>
+            <line x1="0" y1="300" x2="360" y2="300"/>
+          </g>
+
+          <!-- Circuit traces -->
+          <g stroke="rgba(0,212,255,0.3)" stroke-width="1.5" fill="none">
+            <polyline points="60,180 120,180 120,120 240,120 240,180 300,180"/>
+            <polyline points="180,60 180,120"/>
+            <polyline points="180,240 180,300"/>
+            <polyline points="60,240 120,240 120,300"/>
+            <polyline points="300,240 240,240 240,300"/>
+            <polyline points="60,120 60,60 120,60"/>
+            <polyline points="300,120 300,60 240,60"/>
+          </g>
+
+          <!-- Secondary traces -->
+          <g stroke="rgba(124,58,237,0.25)" stroke-width="1" fill="none">
+            <polyline points="90,180 90,210 150,210 150,270 210,270 210,210 270,210 270,180"/>
+            <polyline points="180,150 150,150 150,90 210,90 210,150 180,150"/>
+          </g>
+
+          <!-- Center chip -->
+          <rect x="140" y="140" width="80" height="80" rx="8" fill="#1a1a35" stroke="rgba(0,212,255,0.5)" stroke-width="1.5"/>
+          <rect x="148" y="148" width="64" height="64" rx="6" fill="#0d0d25" stroke="rgba(0,212,255,0.2)" stroke-width="1"/>
+
+          <!-- CPU text -->
+          <text x="180" y="176" text-anchor="middle" fill="rgba(0,212,255,0.8)" font-size="8" font-family="monospace" font-weight="bold">ESP32</text>
+          <text x="180" y="190" text-anchor="middle" fill="rgba(255,255,255,0.3)" font-size="6" font-family="monospace">DO ROBOTICS</text>
+
+          <!-- Chip pins left -->
+          <g fill="rgba(0,212,255,0.6)">
+            <rect x="134" y="150" width="6" height="4" rx="1"/>
+            <rect x="134" y="160" width="6" height="4" rx="1"/>
+            <rect x="134" y="170" width="6" height="4" rx="1"/>
+            <rect x="134" y="180" width="6" height="4" rx="1"/>
+            <rect x="134" y="190" width="6" height="4" rx="1"/>
+            <rect x="134" y="200" width="6" height="4" rx="1"/>
+          </g>
+
+          <!-- Chip pins right -->
+          <g fill="rgba(0,212,255,0.6)">
+            <rect x="220" y="150" width="6" height="4" rx="1"/>
+            <rect x="220" y="160" width="6" height="4" rx="1"/>
+            <rect x="220" y="170" width="6" height="4" rx="1"/>
+            <rect x="220" y="180" width="6" height="4" rx="1"/>
+            <rect x="220" y="190" width="6" height="4" rx="1"/>
+            <rect x="220" y="200" width="6" height="4" rx="1"/>
+          </g>
+
+          <!-- Chip pins top -->
+          <g fill="rgba(124,58,237,0.7)">
+            <rect x="150" y="134" width="4" height="6" rx="1"/>
+            <rect x="160" y="134" width="4" height="6" rx="1"/>
+            <rect x="170" y="134" width="4" height="6" rx="1"/>
+            <rect x="180" y="134" width="4" height="6" rx="1"/>
+            <rect x="190" y="134" width="4" height="6" rx="1"/>
+            <rect x="200" y="134" width="4" height="6" rx="1"/>
+            <rect x="210" y="134" width="4" height="6" rx="1"/>
+          </g>
+
+          <!-- Chip pins bottom -->
+          <g fill="rgba(124,58,237,0.7)">
+            <rect x="150" y="220" width="4" height="6" rx="1"/>
+            <rect x="160" y="220" width="4" height="6" rx="1"/>
+            <rect x="170" y="220" width="4" height="6" rx="1"/>
+            <rect x="180" y="220" width="4" height="6" rx="1"/>
+            <rect x="190" y="220" width="4" height="6" rx="1"/>
+            <rect x="200" y="220" width="4" height="6" rx="1"/>
+            <rect x="210" y="220" width="4" height="6" rx="1"/>
+          </g>
+
+          <!-- Corner components -->
+          <circle cx="60" cy="60" r="12" fill="#1a1a35" stroke="rgba(0,212,255,0.4)" stroke-width="1.5"/>
+          <text x="60" y="64" text-anchor="middle" fill="rgba(0,212,255,0.7)" font-size="8" font-family="monospace">BT</text>
+
+          <circle cx="300" cy="60" r="12" fill="#1a1a35" stroke="rgba(236,72,153,0.4)" stroke-width="1.5"/>
+          <text x="300" y="64" text-anchor="middle" fill="rgba(236,72,153,0.7)" font-size="7" font-family="monospace">MIC</text>
+
+          <circle cx="60" cy="300" r="12" fill="#1a1a35" stroke="rgba(124,58,237,0.4)" stroke-width="1.5"/>
+          <text x="60" y="304" text-anchor="middle" fill="rgba(124,58,237,0.7)" font-size="7" font-family="monospace">AI</text>
+
+          <circle cx="300" cy="300" r="12" fill="#1a1a35" stroke="rgba(16,185,129,0.4)" stroke-width="1.5"/>
+          <text x="300" y="304" text-anchor="middle" fill="rgba(16,185,129,0.7)" font-size="7" font-family="monospace">MTR</text>
+
+          <!-- Animated trace dot (CSS animation) -->
+          <circle r="4" fill="var(--cyan)" opacity="0.9">
+            <animateMotion dur="3s" repeatCount="indefinite">
+              <mpath href="#trace-path"/>
+            </animateMotion>
+          </circle>
+
+          <path id="trace-path" d="M60,180 120,180 120,120 240,120 240,180 300,180 300,60 180,60 180,120" fill="none"/>
+
+          <circle r="3" fill="#ec4899" opacity="0.8">
+            <animateMotion dur="4s" repeatCount="indefinite">
+              <mpath href="#trace-path-2"/>
+            </animateMotion>
+          </circle>
+
+          <path id="trace-path-2" d="M180,300 180,240 270,240 270,210 270,180 180,180 180,120" fill="none"/>
+
+          <!-- Pad dots -->
+          <g fill="rgba(0,212,255,0.5)">
+            <circle cx="120" cy="180" r="3"/>
+            <circle cx="240" cy="180" r="3"/>
+            <circle cx="120" cy="120" r="3"/>
+            <circle cx="240" cy="120" r="3"/>
+            <circle cx="180" cy="60" r="3"/>
+            <circle cx="180" cy="300" r="3"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WAITLIST -->
+<section id="waitlist">
+  <div class="orb" style="width:400px;height:400px;background:rgba(124,58,237,.2);top:-100px;left:50%;transform:translateX(-50%);"></div>
+  <div class="section-inner">
+    <div class="waitlist-card">
+      <div id="waitlist-form-wrap">
+        <div style="font-size:2.5rem;margin-bottom:1rem;">🤖</div>
+        <h2>Be the First to Build.</h2>
+        <p>Sign up for early access and get notified the moment DO Robotics launches. Early members get free premium features at launch.</p>
+
+        <form class="waitlist-form" id="main-waitlist-form">
+          <input type="text" name="name" placeholder="Your first name" autocomplete="given-name" />
+          <input type="email" name="email" placeholder="Your email address" required autocomplete="email" />
+          <button type="submit" class="btn-primary">🚀 &nbsp;Join the Waitlist</button>
+        </form>
+
+        <div class="waitlist-perks">
+          <div class="perk">
+            <span class="perk-icon">🔒</span>
+            No spam, ever
+          </div>
+          <div class="perk">
+            <span class="perk-icon">🎁</span>
+            Free premium at launch
+          </div>
+          <div class="perk">
+            <span class="perk-icon">⚡</span>
+            First access
+          </div>
+        </div>
+      </div>
+
+      <div class="waitlist-success" id="waitlist-success">
+        <span class="success-icon">🎉</span>
+        <div class="success-title">You're on the list!</div>
+        <p class="success-sub">We'll reach out the moment DO Robotics is ready. <br/>Get ready to build something amazing.</p>
+        <div style="margin-top:1.5rem;font-size:.8rem;color:var(--muted);">
+          Share with a friend who'd love this →<br/>
+          <strong id="share-link" style="color:var(--cyan);cursor:pointer;">dorobotics.app</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-left">
+      <a href="#" class="nav-logo" style="font-size:1rem;">
+        <div class="logo-icon" style="width:24px;height:24px;font-size:.7rem;">🤖</div>
+        DO Robotics
+      </a>
+      <span class="footer-copy">© 2025 DO Robotics. All rights reserved.</span>
+    </div>
+    <div class="footer-links">
+      <a href="#features">Features</a>
+      <a href="#how">How It Works</a>
+      <a href="#waitlist">Join Waitlist</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // ─── PARTICLE CANVAS ───────────────────────────────────────────────────────
+  const canvas = document.getElementById('hero-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let animFrame;
+
+  function resize() {
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+  }
+
+  class Particle {
+    constructor() { this.reset(); }
+    reset() {
+      this.x = Math.random() * canvas.width;
+      this.y = Math.random() * canvas.height;
+      this.size = Math.random() * 1.5 + 0.3;
+      this.speedX = (Math.random() - 0.5) * 0.3;
+      this.speedY = (Math.random() - 0.5) * 0.3;
+      this.life = 0;
+      this.maxLife = Math.random() * 200 + 100;
+      this.color = Math.random() > 0.5 ? '0,212,255' : '124,58,237';
+    }
+    update() {
+      this.x += this.speedX;
+      this.y += this.speedY;
+      this.life++;
+      if (this.life > this.maxLife) this.reset();
+    }
+    draw() {
+      const alpha = Math.sin((this.life / this.maxLife) * Math.PI) * 0.5;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${this.color},${alpha})`;
+      ctx.fill();
+    }
+  }
+
+  function initParticles() {
+    particles = [];
+    const count = Math.floor((canvas.width * canvas.height) / 8000);
+    for (let i = 0; i < Math.min(count, 120); i++) particles.push(new Particle());
+  }
+
+  // Draw connections between nearby particles
+  function drawConnections() {
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 100) {
+          const alpha = (1 - dist/100) * 0.08;
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(0,212,255,${alpha})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawConnections();
+    particles.forEach(p => { p.update(); p.draw(); });
+    animFrame = requestAnimationFrame(animate);
+  }
+
+  window.addEventListener('resize', () => { resize(); initParticles(); });
+  resize();
+  initParticles();
+  animate();
+
+  // ─── SCROLL ANIMATIONS ─────────────────────────────────────────────────────
+  const observer = new IntersectionObserver(
+    entries => entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }),
+    { threshold: 0.12 }
+  );
+  document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+  // ─── WAITLIST FORMS ─────────────────────────────────────────────────────────
+  let waitlistCount = parseInt(localStorage.getItem('wl_count') || '0');
+
+  function handleSignup(email, name) {
+    // Store in localStorage
+    const entries = JSON.parse(localStorage.getItem('wl_entries') || '[]');
+    if (!entries.find(e => e.email === email)) {
+      entries.push({ email, name, date: new Date().toISOString() });
+      localStorage.setItem('wl_entries', JSON.stringify(entries));
+      waitlistCount++;
+      localStorage.setItem('wl_count', waitlistCount);
+      updateCount();
+    }
+  }
+
+  // Hero form
+  document.getElementById('hero-waitlist-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const email = this.querySelector('[name=email]').value;
+    handleSignup(email, '');
+    // Smooth scroll to main waitlist and show success
+    document.getElementById('waitlist').scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => showSuccess(), 800);
+  });
+
+  // Main waitlist form
+  document.getElementById('main-waitlist-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const email = this.querySelector('[name=email]').value;
+    const name = this.querySelector('[name=name]').value;
+    handleSignup(email, name);
+    showSuccess();
+  });
+
+  function showSuccess() {
+    document.getElementById('waitlist-form-wrap').style.display = 'none';
+    document.getElementById('waitlist-success').classList.add('show');
+  }
+
+  // If already signed up, show success
+  if (localStorage.getItem('wl_signed_up') === 'true') {
+    showSuccess();
+  }
+
+  // ─── NAV SCROLL EFFECT ─────────────────────────────────────────────────────
+  window.addEventListener('scroll', () => {
+    const nav = document.querySelector('nav');
+    if (window.scrollY > 20) {
+      nav.style.background = 'rgba(6,6,14,0.95)';
+    } else {
+      nav.style.background = 'rgba(6,6,14,0.8)';
+    }
+  });
+
+  // ─── HERO STATS ENTRANCE ───────────────────────────────────────────────────
+  // Trigger hero stat fade-ups after load
+  setTimeout(() => {
+    document.querySelectorAll('.hero .fade-up').forEach(el => el.classList.add('visible'));
+  }, 400);
+</script>
+
+</body>
+</html>
