@@ -9,7 +9,7 @@ GREENHOUSE = {"jobs": [{"id": 123, "title": "Electrical Engineer Intern - Summer
                         "location": {"name": "Austin, TX"}, "updated_at": "2026-09-01T10:00:00-04:00",
                         "content": "&lt;p&gt;Design &amp;amp; test PCBs.&lt;/p&gt;", "departments": [{"name": "HW"}]}]}
 LEVER = [{"id": "abc", "text": "Firmware Intern", "categories": {"location": "San Mateo, CA", "team": "FW"},
-          "hostedUrl": "https://jobs.lever.co/acme/abc", "createdAt": 1756700000000,
+          "hostedUrl": "https://jobs.lever.co/acme/abc", "createdAt": 1788220800000,
           "descriptionPlain": "Write firmware.", "lists": [{"text": "Reqs", "content": "<li>C</li>"}]}]
 ASHBY = {"jobs": [{"id": "u1", "title": "RF Engineer Intern", "location": "LA", "isListed": True,
                    "secondaryLocations": [{"location": "Torrance, CA"}], "publishedAt": "2026-08-30T00:00:00Z",
