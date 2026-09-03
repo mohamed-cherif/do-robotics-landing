@@ -16,29 +16,39 @@ run:
   state_dir: state             # sqlite db + NEW_JOBS.md live here
 
 filters:
-  # Which term(s) you are hunting for. Postings that name another season/year are dropped;
-  # postings that do not state a term are kept and flagged "term-unknown".
+  # Summer 2027 is the primary target. Other seasons are kept too (flagged "other-term" and listed
+  # after the Summer matches); the seasons below are already over and are dropped.
   target_terms: ["Summer 2027"]
-  also_accept_terms: []        # e.g. ["Spring 2027", "Fall 2027"] for co-ops
-  reject_years: [2023, 2024, 2025, 2026]
+  also_accept_terms: []
+  accept_other_terms: true
+  reject_terms: ["Spring 2026", "Summer 2026", "Winter 2026"]
+  reject_years: [2023, 2024, 2025]
   accept_unknown_term: true
 
   # Hardware taxonomy groups (see hwintern/filters.py for the keyword lists). Remove any you don't want.
   categories: [electrical, hardware, embedded, silicon, analog_rf, robotics_controls, mechanical, test_validation]
-  extra_keywords: []           # extra regexes, e.g. ["\\bquantum\\b", "\\bbattery\\b"]
-  match_description: true      # also look at the job description when the title is ambiguous
+  extra_keywords: ["\\bcomputer vision\\b", "\\bperception\\b", "\\bedge (?:ai|ml)\\b", "\\btinyml\\b", "\\bwearable\\b"]
+  match_description: true
   min_description_hits: 2
   require_internship: true
 
-  # Location filtering (regexes against the location string). Empty = anywhere.
-  location_include: []         # e.g. ["\\bUS\\b|United States|, [A-Z]{2}\\b|Remote"]
-  location_exclude: []         # e.g. ["India|China|Israel"]
+  # Titles hitting these get a ⭐, are sent first, and use "urgent" priority on ntfy.
+  priority_keywords: ["robot", "mechatronic", "avionic", "drone", "\\bUAV\\b", "\\bUAS\\b", "eVTOL", "aircraft",
+                      "flight", "maritime", "naval", "\\bships?\\b", "marine", "underwater", "subsea", "\\b[AU]UV\\b",
+                      "\\bUSV\\b", "\\bROV\\b", "autonom", "\\bGN&?C\\b", "satellite", "spacecraft", "rocket",
+                      "exoskeleton", "humanoid", "manipulat", "embedded", "firmware", "control", "perception",
+                      "computer vision", "\\bPCB\\b", "electrical"]
+
+  # Location filtering (regexes against the location string). Empty = anywhere (US, Canada, Europe...).
+  location_include: []
+  location_exclude: []
   exclude_companies: ["\\bUniversity\\b", "\\bCollege\\b"]   # regexes on the company name
 
-  # Visa / eligibility. Postings are always scanned for citizenship / clearance / sponsorship language
-  # and the result is shown as a "Heads-up" flag in the notification. To drop them instead:
-  exclude_sponsorship: []      # aggregator labels: "U.S. Citizenship is Required", "Does Not Offer Sponsorship"
-  exclude_flags: []            # ["citizenship-required", "no-sponsorship"]
+  # Eligibility. No citizenship / green card -> drop anything that requires them (or a clearance / ITAR
+  # "US person"). "no-sponsorship" postings are KEPT and flagged: an internship on CPT does not need
+  # sponsorship. PhD-titled roles are dropped; "graduate students only" wording is flagged.
+  exclude_sponsorship: ["U.S. Citizenship is Required"]
+  exclude_flags: ["citizenship-required", "phd-title"]
 
 # Where notifications go. Every enabled channel receives every new posting.
 notifiers:
@@ -59,6 +69,10 @@ notifiers:
     server: ${NTFY_SERVER:-https://ntfy.sh}
     token: ${NTFY_TOKEN:-}
     priority: high
+  - type: whatsapp             # free CallMeBot gateway, see .env.example for the one-time setup
+    enabled: true
+    phone: ${CALLMEBOT_PHONE}
+    apikey: ${CALLMEBOT_APIKEY}
   - type: slack
     enabled: true
     webhook_url: ${SLACK_WEBHOOK_URL}

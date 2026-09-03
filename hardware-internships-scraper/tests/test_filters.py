@@ -138,3 +138,78 @@ class ClassifierTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PersonalisedConfigTests(unittest.TestCase):
+    """The settings shipped in config.yaml: sponsorship needed, undergrad, all terms, robotics focus."""
+
+    def setUp(self):
+        self.clf = Classifier(FilterConfig(
+            accept_other_terms=True, reject_terms=["Spring 2026", "Summer 2026"], reject_years=[2023, 2024, 2025],
+            priority_keywords=["robot", "avionic", "drone", r"\bUAV\b", "maritime", r"\bships?\b", "embedded"],
+            exclude_flags=["citizenship-required", "phd-title"], exclude_sponsorship=["U.S. Citizenship is Required"]))
+
+    def test_other_terms_kept_and_flagged(self):
+        v = self.clf.classify(job("FPGA Intern - Fall 2027"))
+        self.assertTrue(v.accepted)
+        self.assertIn("other-term", v.flags)
+        v = self.clf.classify(job("FPGA Intern - Summer 2027"))
+        self.assertTrue(v.accepted)
+        self.assertNotIn("other-term", v.flags)
+        self.assertFalse(self.clf.classify(job("FPGA Intern - Summer 2026")).accepted)
+        self.assertFalse(self.clf.classify(job("FPGA Intern - Fall 2025")).accepted)
+        self.assertTrue(self.clf.classify(job("FPGA Intern - Fall 2026")).accepted)
+        self.assertTrue(self.clf.classify(job("FPGA Co-op", terms=["Spring 2027"])).accepted)
+        self.assertFalse(self.clf.classify(job("FPGA Co-op", terms=["Summer 2026"])).accepted)
+
+    def test_green_card_and_us_person_language_excluded(self):
+        for desc in ("Applicants must be U.S. citizens or lawful permanent residents.",
+                     "Must be a green card holder.",
+                     "This role requires U.S. person status as defined by ITAR.",
+                     "Active Secret clearance required."):
+            v = self.clf.classify(job("Robotics Intern Summer 2027", desc=desc))
+            self.assertFalse(v.accepted, desc)
+            self.assertIn("citizenship-required", v.flags)
+
+    def test_no_sponsorship_is_kept_but_flagged(self):
+        v = self.clf.classify(job("Robotics Intern Summer 2027", desc="We are unable to sponsor visas for this role."))
+        self.assertTrue(v.accepted)
+        self.assertIn("no-sponsorship", v.flags)
+
+    def test_phd_title_excluded_but_phd_mention_kept(self):
+        self.assertFalse(self.clf.classify(job("PhD Intern - Hardware Research")).accepted)
+        self.assertFalse(self.clf.classify(job("Ph.D. Research Hardware Intern")).accepted)
+        v = self.clf.classify(job("Hardware Intern", desc="Open to BS, MS and PhD students. Summer 2027."))
+        self.assertTrue(v.accepted)
+        self.assertNotIn("grad-only", v.flags)
+
+    def test_grad_only_flag(self):
+        v = self.clf.classify(job("Hardware Intern", desc="Currently pursuing a Master's degree in EE. Summer 2027."))
+        self.assertTrue(v.accepted)
+        self.assertIn("grad-only", v.flags)
+        v = self.clf.classify(job("Hardware Intern", desc="Pursuing a Bachelor's or Master's degree. Summer 2027."))
+        self.assertNotIn("grad-only", v.flags)
+
+    def test_priority_flag_and_ordering(self):
+        from hwintern.notify import sort_for_notification
+        a = job("Robotics Engineer Intern - Summer 2027", company="Zeta")
+        b = job("ASIC Design Intern - Summer 2027", company="Alpha")
+        c = job("Embedded Intern - Fall 2027", company="Beta")
+        for j in (a, b, c):
+            v = self.clf.classify(j)
+            j.flags = v.flags
+        self.assertIn("priority", a.flags)
+        self.assertNotIn("priority", b.flags)
+        self.assertEqual([j.company for j in sort_for_notification([b, c, a])], ["Zeta", "Beta", "Alpha"])
+
+    def test_season_only_feed_term_is_ignored(self):
+        v = self.clf.classify(job("Embedded Intern", terms=["Summer"]))
+        self.assertTrue(v.accepted)
+        self.assertIn("term-unknown", v.flags)
+        v = self.clf.classify(job("Embedded Intern - Summer 2027", terms=["Fall"]))
+        self.assertEqual(v.terms, ["Summer 2027"])
+
+    def test_maritime_and_aircraft_vocabulary(self):
+        self.assertTrue(self.clf.classify(job("Naval Architecture Intern - Ship Systems 2027")).accepted)
+        self.assertTrue(self.clf.classify(job("Aircraft Systems Engineering Intern")).accepted)
+        self.assertTrue(self.clf.classify(job("UUV Autonomy Intern")).accepted)

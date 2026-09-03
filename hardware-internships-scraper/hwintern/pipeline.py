@@ -13,7 +13,7 @@ from .config import Config
 from .filters import Classifier
 from .http import Http
 from .models import Job
-from .notify import Notifier, build_notifiers, dispatch
+from .notify import Notifier, build_notifiers, dispatch, sort_for_notification
 from .sources import build_source
 from .sources.base import Source
 from .sources.discovery import board_from_url
@@ -209,7 +209,7 @@ class Pipeline:
                     log.info("discovered new board %s:%s (%s)", entry["kind"], entry["id"], j.company)
 
         # notify
-        to_notify.sort(key=lambda j: (j.company.lower(), j.title.lower()))
+        to_notify = sort_for_notification(to_notify)
         if to_notify:
             if self.dry_run:
                 log.info("dry-run: would notify %d job(s)", len(to_notify))

@@ -18,7 +18,11 @@ from .textutil import truncate
 log = logging.getLogger(__name__)
 
 FLAG_LABELS = {
-    "citizenship-required": "US citizenship / clearance / ITAR language",
+    "priority": "⭐ priority match",
+    "other-term": "not Summer term (see Term)",
+    "phd-title": "PhD role",
+    "grad-only": "graduate students only",
+    "citizenship-required": "US citizenship / green card / clearance / ITAR language",
     "no-sponsorship": "no visa sponsorship",
     "sponsorship-offered": "sponsorship offered",
     "phd": "mentions PhD",
@@ -42,15 +46,26 @@ def _fmt_posted(job: Job) -> str:
 
 
 def _flags_line(job: Job) -> str:
-    fl = [FLAG_LABELS.get(f, f) for f in job.flags]
+    fl = [FLAG_LABELS.get(f, f) for f in job.flags if f != "priority"]
     return (" · ".join(fl)) if fl else ""
+
+
+def _star(job: Job) -> str:
+    return "⭐ " if "priority" in job.flags else ""
+
+
+def sort_for_notification(jobs: list[Job]) -> list[Job]:
+    """Priority matches first, then everything else, alphabetically by company."""
+    return sorted(jobs, key=lambda j: (0 if "priority" in j.flags else 1,
+                                       1 if "other-term" in j.flags else 0,
+                                       j.company.lower(), j.title.lower()))
 
 
 def job_text_line(job: Job, markdown: bool = True) -> str:
     where = f" — {job.location}" if job.location else ""
     terms = f" [{', '.join(job.detected_terms)}]" if job.detected_terms else ""
-    line = (f"**{job.company}** — {job.title}{where}{terms}\n{job.url}" if markdown
-            else f"{job.company} — {job.title}{where}{terms}\n{job.url}")
+    line = (f"{_star(job)}**{job.company}** — {job.title}{where}{terms}\n{job.url}" if markdown
+            else f"{_star(job)}{job.company} — {job.title}{where}{terms}\n{job.url}")
     fl = _flags_line(job)
     if fl:
         line += f"\n⚠️ {fl}"
@@ -141,10 +156,10 @@ class DiscordNotifier(Notifier):
                 if fl:
                     fields.append({"name": "Heads-up", "value": truncate(fl, 300), "inline": False})
                 embeds.append({
-                    "title": truncate(f"{j.company} — {j.title}", 250),
+                    "title": truncate(f"{_star(j)}{j.company} — {j.title}", 250),
                     "url": j.url,
                     "description": truncate(j.description.replace("\n", " "), 220) if j.description else "",
-                    "color": 0xE67E22 if "citizenship-required" in j.flags else 0x2ECC71,
+                    "color": 0xF1C40F if "priority" in j.flags else (0xE67E22 if "citizenship-required" in j.flags else 0x2ECC71),
                     "footer": {"text": f"{_fmt_posted(j)} · via {j.source}"},
                     "fields": fields,
                 })
@@ -180,7 +195,7 @@ class TelegramNotifier(Notifier):
         lines, size = [], 0
         for j in jobs:
             fl = _flags_line(j)
-            block = (f"🔧 <b>{self._esc(j.company)}</b> — <a href=\"{j.url}\">{self._esc(j.title)}</a>\n"
+            block = (f"{_star(j) or '🔧 '}<b>{self._esc(j.company)}</b> — <a href=\"{j.url}\">{self._esc(j.title)}</a>\n"
                      f"📍 {self._esc(j.location) or 'n/a'}"
                      + (f" · 🗓 {self._esc(', '.join(j.detected_terms))}" if j.detected_terms else "")
                      + f" · {_fmt_posted(j)}"
@@ -234,10 +249,10 @@ class NtfyNotifier(Notifier):
                    + f" · {_fmt_posted(j)}" + (f"\n⚠️ {fl}" if fl else "")
             headers = dict(headers_base)
             headers.update({
-                "Title": truncate(f"{j.company}: {j.title}", 200).encode("ascii", "ignore").decode(),
+                "Title": truncate(f"{'[PRIORITY] ' if 'priority' in j.flags else ''}{j.company}: {j.title}", 200).encode("ascii", "ignore").decode(),
                 "Click": j.url,
                 "Tags": "wrench",
-                "Priority": self.cfg.get("priority", "high"),
+                "Priority": "urgent" if "priority" in j.flags else self.cfg.get("priority", "high"),
                 "Actions": f"view, Apply, {j.url}",
             })
             resp = self.http.post(f"{base}/{topic}", data=body.encode("utf-8"), headers=headers)
@@ -250,6 +265,40 @@ class NtfyNotifier(Notifier):
         if self.cfg.get("token"):
             headers["Authorization"] = f"Bearer {self.cfg['token']}"
         self.http.post(f"{base}/{self.cfg['topic']}", data=text.encode("utf-8"), headers=headers).raise_for_status()
+
+
+class WhatsAppNotifier(Notifier):
+    """WhatsApp through the free CallMeBot gateway (https://www.callmebot.com/blog/free-api-whatsapp-messages/).
+
+    One-time setup: add +34 621 331 084 to your contacts and send it the WhatsApp message
+    "I allow callmebot to send me messages"; it replies with your API key.
+    """
+    name = "whatsapp"
+
+    def _send(self, text: str) -> None:
+        params = {"phone": str(self.cfg["phone"]).lstrip("+"), "apikey": self.cfg["apikey"], "text": text}
+        for attempt in range(3):
+            resp = self.http.get("https://api.callmebot.com/whatsapp.php", params=params, timeout=60)
+            if resp.status_code in (200, 203):
+                return
+            time.sleep(3 * (attempt + 1))
+        resp.raise_for_status()
+
+    def send(self, jobs: list[Job]) -> None:
+        lines, size = [], 0
+        for j in jobs:
+            block = job_text_line(j, markdown=False) + f"\n{_fmt_posted(j)}\n"
+            if size + len(block) > 1500:
+                self._send("\n".join(lines))
+                lines, size = [], 0
+                time.sleep(2)
+            lines.append(block)
+            size += len(block)
+        if lines:
+            self._send("\n".join(lines))
+
+    def send_text(self, text: str) -> None:
+        self._send(text)
 
 
 class EmailNotifier(Notifier):
@@ -307,11 +356,11 @@ class WebhookNotifier(Notifier):
 
 
 NOTIFIERS = {c.name: c for c in (StdoutNotifier, FileNotifier, DiscordNotifier, TelegramNotifier,
-                                 SlackNotifier, NtfyNotifier, EmailNotifier, WebhookNotifier)}
+                                 SlackNotifier, NtfyNotifier, WhatsAppNotifier, EmailNotifier, WebhookNotifier)}
 
 _REQUIRED = {
     "discord": ["webhook_url"], "telegram": ["bot_token", "chat_id"], "slack": ["webhook_url"],
-    "ntfy": ["topic"], "email": ["to_addr", "username", "password"], "webhook": ["url"],
+    "ntfy": ["topic"], "whatsapp": ["phone", "apikey"], "email": ["to_addr", "username", "password"], "webhook": ["url"],
 }
 
 

@@ -18,7 +18,7 @@ internship posting** to your phone the moment it appears, so you can apply first
   pure-software roles excluded unless they are embedded/silicon/avionics/robotics.
 * **Eligibility heads-up**: each notification flags "US citizenship / clearance / ITAR", "no visa
   sponsorship", "PhD" etc. when the posting says so. You can also hard-exclude those.
-* **Channels**: Discord, Telegram, ntfy (phone push), Slack, email, generic webhook, and an
+* **Channels**: Discord, Telegram, WhatsApp, ntfy (phone push), Slack, email, generic webhook, and an
   always-on `state/NEW_JOBS.md` log.
 * **Never repeats** a posting (SQLite state, cross-source URL de-duplication).
 
@@ -67,16 +67,44 @@ secrets under *Settings → Secrets and variables → Actions* (`DISCORD_WEBHOOK
 `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`, …) and enable the workflow. GitHub may delay scheduled runs
 by a few minutes when runners are busy, so Option A is tighter.
 
+## Current personal settings (already in `config.yaml`)
+
+| Setting | Value |
+|---|---|
+| Term | Summer 2027 first; every other future term is kept and flagged `other-term`; Spring/Summer/Winter 2026 dropped |
+| Eligibility | Anything requiring US citizenship, a green card, a clearance, or ITAR "US person" status is **dropped**. "No visa sponsorship" postings are **kept and flagged**, because an internship on CPT does not need sponsorship |
+| Level | PhD-titled roles dropped; "graduate students only" wording flagged |
+| Location | Everywhere (US, Canada, Europe…) |
+| Focus | ⭐ priority (sent first, urgent phone push) for robotics, mechatronics, avionics, drones/UAV, aircraft, maritime/naval/ships, UUV/AUV/USV, autonomy, GNC, satellites, exoskeletons, humanoids, embedded/firmware, controls, perception/computer vision, PCB, electrical. Mechanical and manufacturing roles still included, unstarred |
+| Companies | Universities/colleges excluded |
+
+## Setting up the phone channels
+
+**Discord (recommended, free, instant push):**
+1. In Discord create a server just for you (the "+" button in the left bar, "Create My Own").
+2. Right-click the text channel → *Edit channel* → *Integrations* → *Webhooks* → *New Webhook* → *Copy Webhook URL*.
+3. Put it in `.env` as `DISCORD_WEBHOOK_URL=` (or as a GitHub Actions secret). Turn on push notifications for that channel in the Discord app.
+4. `python -m hwintern test-notify` should post a test message.
+
+**WhatsApp (free CallMeBot gateway, unofficial):**
+1. Save `+34 621 331 084` as a contact and send it the WhatsApp message `I allow callmebot to send me messages`.
+2. It replies with an API key. Put `CALLMEBOT_PHONE=1919xxxxxxx` (international format, no `+`) and `CALLMEBOT_APIKEY=` in `.env`.
+3. CallMeBot is a third-party hobby service with occasional outages, so keep Discord or ntfy on as well.
+
+**ntfy (zero-signup push):** install the ntfy app, subscribe to a long random topic, set `NTFY_TOPIC`.
+
 ## Tuning what you receive (`config.yaml`)
 
 ```yaml
 filters:
   target_terms: ["Summer 2027"]
-  also_accept_terms: ["Spring 2027", "Fall 2027"]      # add co-op terms
+  accept_other_terms: true                              # keep other seasons, flagged
+  reject_terms: ["Spring 2026", "Summer 2026"]
+  priority_keywords: ["robot", "drone", "avionic"]      # ⭐ and sent first
   categories: [electrical, hardware, embedded, silicon, analog_rf, robotics_controls, mechanical, test_validation]
   location_include: [", [A-Z]{2}\\b|Remote"]           # US-style "City, ST" or remote only
   location_exclude: ["India|China"]
-  exclude_flags: ["citizenship-required"]               # drop clearance / US-citizen-only roles
+  exclude_flags: ["citizenship-required", "phd-title"]  # drop citizenship/green-card/clearance roles, PhD roles
   exclude_sponsorship: ["Does Not Offer Sponsorship", "U.S. Citizenship is Required"]
   exclude_companies: ["\\bUniversity\\b"]
   extra_keywords: ["\\bquantum\\b"]

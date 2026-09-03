@@ -55,7 +55,12 @@ HARDWARE_CATEGORIES: dict[str, list[str]] = {
         r"\brobot(?:ics?|ic)\b", r"\bmechatronics?\b", r"\bcontrols?\b", r"\bcontrol systems?\b",
         r"\bGN&?C\b", r"\bguidance\b", r"\bnavigation\b", r"\bautonomy\b", r"\bmotion planning\b",
         r"\bperception\b", r"\bactuat(?:or|ion)\b", r"\bautonomous\b", r"\bdrone\b", r"\bUAV\b",
-        r"\bavionics\b", r"\bflight (?:software|controls?|systems?)\b",
+        r"\bavionics\b", r"\bflight (?:software|controls?|systems?)\b", r"\bUAS\b", r"\beVTOL\b",
+        r"\baircraft\b", r"\bsatellite\b", r"\bspacecraft\b", r"\blaunch vehicle\b", r"\brocket\b",
+        r"\bmaritime\b", r"\bnaval\b", r"\bships?\b", r"\bshipboard\b", r"\bmarine\b", r"\bunderwater\b",
+        r"\bsubsea\b", r"\bUUV\b", r"\bAUV\b", r"\bUSV\b", r"\bROV\b", r"\bexoskeleton\b",
+        r"\bhumanoid\b", r"\bmanipulation\b", r"\bSLAM\b", r"\bstate estimation\b", r"\blocalization\b",
+        r"\bkinematics\b", r"\bmotion control\b",
     ],
     "mechanical": [
         r"\bmechanical\b", r"\bME\b", r"\bmech\b", r"\bthermal\b", r"\bstructur(?:al|es)\b",
@@ -110,7 +115,16 @@ FLAG_PATTERNS: list[tuple[str, re.Pattern]] = [
         r"\b(u\.?s\.? (?:citizen(?:ship)?|person)s? (?:is|are|status)? ?(?:required|only)|must be (?:a )?u\.?s\.? citizen|"
         r"citizenship (?:is )?required|u\.?s\.? citizens? only|ITAR|export control|"
         r"(?:secret|top secret|ts/sci|security) clearance|clearance (?:is )?required|"
-        r"must be (?:a )?(?:u\.?s\.?|united states) (?:citizen|person))\b", re.I)),
+        r"must be (?:a )?(?:u\.?s\.?|united states) (?:citizen|person)|"
+        r"(?:citizens?|citizenship) (?:or|and) (?:lawful |legal )?permanent residents?|"
+        r"(?:permanent resident|green card)(?: holder)?s? (?:status )?(?:is |are )?(?:required|only)|"
+        r"must be (?:a )?(?:(?:lawful |legal )?permanent resident|green card holder)|"
+        r"u\.?s\.? person(?:s)? (?:status )?(?:as defined|under|per)|requires? u\.?s\.? person)\b", re.I)),
+    ("phd-title", re.compile(r"\b(ph\.?\s?d\.?|doctoral|doctorate)\b", re.I)),   # only evaluated on the title
+    ("grad-only", re.compile(
+        r"\b(?:(?:currently )?(?:pursuing|enrolled in|working toward[s]?|in) (?:a |an )?(?:master['’]?s|m\.?s\.?|msc|ph\.?d\.?|"
+        r"doctoral|graduate) (?:degree|program|student|candidate)|graduate students? only|"
+        r"(?:master['’]?s|ph\.?d\.?) (?:students?|candidates?) (?:only|required|preferred))\b", re.I)),
     ("no-sponsorship", re.compile(
         r"\b(no (?:visa )?sponsorship|(?:will not|does not|unable to|cannot|not able to) (?:offer|provide|sponsor)[^.]{0,60}"
         r"(?:sponsorship|visa)|without (?:the need for )?(?:visa )?sponsorship|"
@@ -120,6 +134,9 @@ FLAG_PATTERNS: list[tuple[str, re.Pattern]] = [
     ("masters", re.compile(r"\b(master['’]?s|m\.?s\.?|msc|meng)\b", re.I)),
     ("returning-students", re.compile(r"\breturning (?:student|intern)s?\b", re.I)),
 ]
+
+UNDERGRAD_RE = re.compile(r"\b(undergraduate|undergrad|bachelor['’]?s?|b\.?s\.?(?:c)?\b|BSEE|BSCE|BSME|sophomore|junior|rising)\b", re.I)
+TITLE_ONLY_FLAGS = {"phd-title"}
 
 
 def _compile(patterns: Iterable[str]) -> list[re.Pattern]:
@@ -136,6 +153,9 @@ class FilterConfig:
     also_accept_terms: list[str] = field(default_factory=list)   # e.g. ["Spring 2027", "Fall 2027"]
     reject_years: list[int] = field(default_factory=lambda: [2023, 2024, 2025, 2026])
     accept_unknown_term: bool = True
+    accept_other_terms: bool = False   # keep postings for other seasons (flagged "other-term"), unless in reject_terms
+    reject_terms: list[str] = field(default_factory=list)   # e.g. ["Spring 2026", "Summer 2026"]
+    priority_keywords: list[str] = field(default_factory=list)  # title regexes that mark a posting "priority"
     categories: list[str] = field(default_factory=lambda: list(HARDWARE_CATEGORIES.keys()))
     extra_keywords: list[str] = field(default_factory=list)
     exclude_title: list[str] = field(default_factory=lambda: list(DEFAULT_EXCLUDE_TITLE))
@@ -180,6 +200,9 @@ class Classifier:
         self.loc_exc = _compile(cfg.location_exclude)
         self.exclude_companies = _compile(cfg.exclude_companies)
         self.targets = {t.lower() for t in cfg.target_terms + cfg.also_accept_terms}
+        self.primary = {t.lower() for t in cfg.target_terms}
+        self.reject_terms = {t.lower() for t in cfg.reject_terms}
+        self.priority = _compile(cfg.priority_keywords)
         self.target_years = {int(m.group(1)) for t in self.targets for m in [YEAR_RE.search(t)] if m}
         self.reject_years = set(cfg.reject_years) - self.target_years
 
@@ -223,7 +246,8 @@ class Classifier:
 
     def term_ok(self, job: Job, text: str) -> tuple[Optional[bool], list[str], bool]:
         """Returns (ok|None for unknown, detected_terms, from_aggregator)."""
-        agg_terms = [t for t in job.terms if t and t.upper() != "N/A"]
+        # feed terms without a year ("Summer", "Fall") carry no usable information; fall back to the text
+        agg_terms = [t for t in job.terms if t and t.upper() != "N/A" and YEAR_RE.search(t)]
         if agg_terms:
             if any(t.lower() in self.targets for t in agg_terms):
                 return True, agg_terms, True
@@ -231,17 +255,33 @@ class Classifier:
             detected, _ = self.detect_terms(text)
             if any(t.lower() in self.targets for t in detected):
                 return True, detected, False
-            return False, agg_terms, True
+            return self._other_term(agg_terms), agg_terms, True
         detected, years = self.detect_terms(text)
         if any(t.lower() in self.targets for t in detected):
             return True, detected, False
         if detected:  # an explicit season that is not ours
-            return False, detected, False
+            return self._other_term(detected), detected, False
         if years & self.target_years:
             return True, [str(y) for y in sorted(years)], False
         if years & self.reject_years:
             return False, [str(y) for y in sorted(years)], False
         return None, [], False
+
+    def _other_term(self, terms: list[str]) -> bool:
+        """Explicit season that is not a target: keep only when accept_other_terms and not rejected."""
+        if not self.cfg.accept_other_terms:
+            return False
+        for t in terms:
+            tl = t.lower()
+            if tl in self.reject_terms:
+                return False
+            m = YEAR_RE.search(t)
+            if m and int(m.group(1)) in self.reject_years:
+                return False
+        return True
+
+    def is_primary_term(self, terms: list[str]) -> bool:
+        return any(t.lower() in self.primary for t in terms)
 
     # -- location / sponsorship -------------------------------------------
     def location_ok(self, location: str) -> bool:
@@ -252,8 +292,19 @@ class Classifier:
             return False
         return True
 
-    def flags_for(self, text: str) -> list[str]:
-        return [name for name, pat in FLAG_PATTERNS if pat.search(text)]
+    def flags_for(self, text: str, title: str = "") -> list[str]:
+        out = []
+        for name, pat in FLAG_PATTERNS:
+            if name in TITLE_ONLY_FLAGS:
+                if pat.search(title):
+                    out.append(name)
+            elif pat.search(text):
+                out.append(name)
+        if "grad-only" in out and UNDERGRAD_RE.search(text):
+            out.remove("grad-only")   # undergrads are mentioned too, so it is not graduate-only
+        if self.priority and any(p.search(title) for p in self.priority):
+            out.insert(0, "priority")
+        return out
 
     # -- main ---------------------------------------------------------------
     def classify(self, job: Job) -> Verdict:
@@ -315,9 +366,11 @@ class Classifier:
             if not self.cfg.accept_unknown_term:
                 return Verdict(False, "term-unknown", needs_description=needs_desc, categories=cats)
 
-        flags = self.flags_for(full_text)
+        flags = self.flags_for(full_text, title_text)
         if ok is None:
             flags.append("term-unknown")
+        elif terms and not self.is_primary_term(terms) and not any(YEAR_RE.fullmatch(t) for t in terms):
+            flags.append("other-term")
         for f in self.cfg.exclude_flags:
             if f in flags:
                 return Verdict(False, f"flag:{f}", categories=cats, terms=terms, flags=flags)
