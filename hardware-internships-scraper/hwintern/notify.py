@@ -267,40 +267,6 @@ class NtfyNotifier(Notifier):
         self.http.post(f"{base}/{self.cfg['topic']}", data=text.encode("utf-8"), headers=headers).raise_for_status()
 
 
-class WhatsAppNotifier(Notifier):
-    """WhatsApp through the free CallMeBot gateway (https://www.callmebot.com/blog/free-api-whatsapp-messages/).
-
-    One-time setup: add +34 621 331 084 to your contacts and send it the WhatsApp message
-    "I allow callmebot to send me messages"; it replies with your API key.
-    """
-    name = "whatsapp"
-
-    def _send(self, text: str) -> None:
-        params = {"phone": str(self.cfg["phone"]).lstrip("+"), "apikey": self.cfg["apikey"], "text": text}
-        for attempt in range(3):
-            resp = self.http.get("https://api.callmebot.com/whatsapp.php", params=params, timeout=60)
-            if resp.status_code in (200, 203):
-                return
-            time.sleep(3 * (attempt + 1))
-        resp.raise_for_status()
-
-    def send(self, jobs: list[Job]) -> None:
-        lines, size = [], 0
-        for j in jobs:
-            block = job_text_line(j, markdown=False) + f"\n{_fmt_posted(j)}\n"
-            if size + len(block) > 1500:
-                self._send("\n".join(lines))
-                lines, size = [], 0
-                time.sleep(2)
-            lines.append(block)
-            size += len(block)
-        if lines:
-            self._send("\n".join(lines))
-
-    def send_text(self, text: str) -> None:
-        self._send(text)
-
-
 class EmailNotifier(Notifier):
     name = "email"
 
@@ -356,11 +322,11 @@ class WebhookNotifier(Notifier):
 
 
 NOTIFIERS = {c.name: c for c in (StdoutNotifier, FileNotifier, DiscordNotifier, TelegramNotifier,
-                                 SlackNotifier, NtfyNotifier, WhatsAppNotifier, EmailNotifier, WebhookNotifier)}
+                                 SlackNotifier, NtfyNotifier, EmailNotifier, WebhookNotifier)}
 
 _REQUIRED = {
     "discord": ["webhook_url"], "telegram": ["bot_token", "chat_id"], "slack": ["webhook_url"],
-    "ntfy": ["topic"], "whatsapp": ["phone", "apikey"], "email": ["to_addr", "username", "password"], "webhook": ["url"],
+    "ntfy": ["topic"], "email": ["to_addr", "username", "password"], "webhook": ["url"],
 }
 
 

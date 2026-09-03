@@ -18,7 +18,7 @@ internship posting** to your phone the moment it appears, so you can apply first
   pure-software roles excluded unless they are embedded/silicon/avionics/robotics.
 * **Eligibility heads-up**: each notification flags "US citizenship / clearance / ITAR", "no visa
   sponsorship", "PhD" etc. when the posting says so. You can also hard-exclude those.
-* **Channels**: Discord, Telegram, WhatsApp, ntfy (phone push), Slack, email, generic webhook, and an
+* **Channels**: Discord, Telegram, ntfy (phone push), Slack, email, generic webhook, and an
   always-on `state/NEW_JOBS.md` log.
 * **Never repeats** a posting (SQLite state, cross-source URL de-duplication).
 
@@ -85,11 +85,6 @@ by a few minutes when runners are busy, so Option A is tighter.
 2. Right-click the text channel → *Edit channel* → *Integrations* → *Webhooks* → *New Webhook* → *Copy Webhook URL*.
 3. Put it in `.env` as `DISCORD_WEBHOOK_URL=` (or as a GitHub Actions secret). Turn on push notifications for that channel in the Discord app.
 4. `python -m hwintern test-notify` should post a test message.
-
-**WhatsApp (free CallMeBot gateway, unofficial):**
-1. Save `+34 621 331 084` as a contact and send it the WhatsApp message `I allow callmebot to send me messages`.
-2. It replies with an API key. Put `CALLMEBOT_PHONE=1919xxxxxxx` (international format, no `+`) and `CALLMEBOT_APIKEY=` in `.env`.
-3. CallMeBot is a third-party hobby service with occasional outages, so keep Discord or ntfy on as well.
 
 **ntfy (zero-signup push):** install the ntfy app, subscribe to a long random topic, set `NTFY_TOPIC`.
 

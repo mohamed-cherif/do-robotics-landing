@@ -69,10 +69,6 @@ notifiers:
     server: ${NTFY_SERVER:-https://ntfy.sh}
     token: ${NTFY_TOKEN:-}
     priority: high
-  - type: whatsapp             # free CallMeBot gateway, see .env.example for the one-time setup
-    enabled: true
-    phone: ${CALLMEBOT_PHONE}
-    apikey: ${CALLMEBOT_APIKEY}
   - type: slack
     enabled: true
     webhook_url: ${SLACK_WEBHOOK_URL}
